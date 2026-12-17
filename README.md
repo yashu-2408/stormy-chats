@@ -1,30 +1,46 @@
 # LinguaRoom
 
-A mobile-first private group chat for up to seven people. Members choose English, Arabic, Turkish or Simplified Chinese. Messages stay in their original language; readers press **Translate** only when they want a translation.
+A mobile-first private group chat for up to seven people. Members choose English, Arabic, Turkish or Simplified Chinese. Messages remain in their original language; readers press **Translate** only when they want a translation.
 
 ## Stack
+
 - Static HTML/CSS/JavaScript (no build step)
-- Firebase Anonymous Authentication + Realtime Database for live group chat
-- MyMemory community translation endpoint for on-demand translation (free service, rate-limited and not guaranteed)
+- Supabase Auth (anonymous guest sessions), Postgres and Realtime
+- MyMemory community translation endpoint for on-demand translation
 
-## Firebase setup (free Spark plan)
-1. Create a Firebase project at https://console.firebase.google.com/.
-2. Add a Web App and copy its Firebase config.
-3. In **Authentication → Sign-in method**, enable **Anonymous**.
-4. In **Realtime Database**, create a database and choose a nearby region.
-5. Paste the database rules from `database.rules.json` into Realtime Database → Rules and publish.
-6. Open the site, paste the Web App config when prompted, and connect.
+## Supabase setup
 
-The web config is intended to be public in browser apps. Database rules are essential; do not use open test-mode rules.
+This repository is already wired to the dedicated Supabase project created for LinguaRoom. The browser uses the project's **publishable** key only; never place a service-role or secret key in frontend code.
 
-## Deploy
-This is a static site. Import this repository into Cloudflare Pages (Free), set the build command to empty / none and the output directory to `/`. The entry point is `index.html`. No laptop or local build is required once GitHub and Cloudflare are connected.
+The database schema, room-creation/join functions, row-level security policies and Realtime publication are managed in Supabase migrations. Anonymous sign-ins must be enabled in the Supabase dashboard under **Authentication → Sign In / Providers → Anonymous** (wording may vary). If guest sign-in is disabled, the app will show a connection error.
 
-## Important limits
-- Firebase's free tier has usage quotas. A small group of seven should be modest, but free quotas are not unlimited.
-- Translation uses MyMemory's public community endpoint. It has usage limits, may be unavailable, and should not be used for sensitive conversations. No paid API key is included.
-- The invite code is a bearer secret. Share it only with the intended group. The included simple rules restrict access to authenticated Firebase users, but this first version is an MVP, not an end-to-end encrypted messenger. Do not use it for confidential information.
-- Room capacity is checked by the client in this MVP; it is suitable for a trusted small group, not adversarial/public use.
+## Deploy to Netlify
 
-## Database rules
-The rules file allows authenticated users to access room records. Anonymous auth prevents unauthenticated database access; invite codes should be kept private. For a hardened production deployment, add server-enforced membership and capacity checks before inviting users.
+1. Sign in to Netlify and choose **Add new site → Import an existing project**.
+2. Connect GitHub and select `yashu-2408/stormy-chats`.
+3. Set the production branch to `jules-853480271151410881-330c4ef3`.
+4. Leave the build command empty and set the publish directory to `.` (the repository root).
+5. Deploy. Netlify will provide a shareable `.netlify.app` URL.
+
+There is no build step and no laptop/local installation is required. Future commits to the selected GitHub branch can trigger automatic redeploys.
+
+## How it works
+
+- Create a room and share its 12-character invite code with your group.
+- Guests choose a display name and language; no email or phone number is requested.
+- Room capacity is enforced by a database function, not just by the browser.
+- Row-level security limits room, member and message access to authenticated room members.
+- Messages are live-updated through Supabase Realtime.
+- Translation runs only after someone presses **Translate**. The original message is retained.
+
+## Free-tier and privacy notes
+
+- The project was created with a quoted project cost of $0/month. Supabase and Netlify free tiers have usage limits and terms that can change; usage beyond free allowances may require a paid plan.
+- MyMemory is a free community translation service with rate limits and no availability guarantee. Text selected for translation is sent to that third-party service. Do not use it for sensitive or confidential messages.
+- Invite codes are bearer credentials. Share them only with the intended group.
+- This is a private small-group chat with database access controls, **not** end-to-end encrypted messaging. Supabase administrators can access hosted data.
+- Anonymous guest identity is tied to the browser's stored session. Clearing browser data may create a new guest identity.
+
+## Local preview
+
+Open `index.html` through any static web server. The app loads Supabase JS from a CDN and requires an internet connection.
