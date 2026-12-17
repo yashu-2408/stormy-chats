@@ -1,46 +1,55 @@
 # LinguaRoom
 
-A mobile-first private group chat for up to seven people. Members choose English, Arabic, Turkish or Simplified Chinese. Messages remain in their original language; readers press **Translate** only when they want a translation.
+A private, mobile-first multilingual group chat for up to seven people. Members use administrator-issued IDs and passwords. English, Arabic, Turkish and Simplified Chinese are supported. Messages stay in their original language; translation happens only when someone presses **Translate**.
+
+## Features
+
+- Administrator login restricted to the allowlisted email.
+- Admin-generated member IDs, profile names and secure one-time passwords.
+- Admin can reset passwords and enable/disable member accounts.
+- Persistent Supabase Auth sessions: users stay signed in on the same browser/device until they sign out, their session expires, or access is revoked.
+- Installable Progressive Web App (PWA) with a home-screen icon and standalone display.
+- Realtime group chat and on-demand MyMemory translation.
 
 ## Stack
 
 - Static HTML/CSS/JavaScript (no build step)
-- Supabase Auth (anonymous guest sessions), Postgres and Realtime
-- MyMemory community translation endpoint for on-demand translation
+- Supabase Auth, Postgres, Row Level Security, Realtime and a protected Edge Function
+- MyMemory community translation endpoint
 
-## Supabase setup
+## Administrator setup
 
-This repository is already wired to the dedicated Supabase project created for LinguaRoom. The browser uses the project's **publishable** key only; never place a service-role or secret key in frontend code.
+1. Open the deployed site.
+2. Under **Administrator access**, enter `pandanoob2436@gmail.com` and choose **Create admin account**.
+3. Set a strong password (at least 10 characters). If Supabase asks for email confirmation, confirm the message sent to that inbox.
+4. Sign in using the administrator email and password.
+5. Use **Member management** to generate each person's ID and password. Share each set privately.
 
-The database schema, room-creation/join functions, row-level security policies and Realtime publication are managed in Supabase migrations. Anonymous sign-ins must be enabled in the Supabase dashboard under **Authentication → Sign In / Providers → Anonymous** (wording may vary). If guest sign-in is disabled, the app will show a connection error.
+The admin allowlist is stored server-side. Member accounts are created through a protected Edge Function; no service-role or secret API key is present in browser code. Member IDs are mapped to internal non-deliverable email identifiers for Supabase password authentication.
+
+## PWA installation
+
+- **Android / Chrome:** open LinguaRoom and choose **Install app** if the browser offers it, or use the browser menu → Install app / Add to Home screen.
+- **iPhone / iPad:** open in Safari → Share → Add to Home Screen.
+
+The PWA caches its app shell. An internet connection is still required for sign-in, messages and translation.
 
 ## Deploy to Netlify
 
 1. Sign in to Netlify and choose **Add new site → Import an existing project**.
 2. Connect GitHub and select `yashu-2408/stormy-chats`.
-3. Set the production branch to `jules-853480271151410881-330c4ef3`.
-4. Leave the build command empty and set the publish directory to `.` (the repository root).
-5. Deploy. Netlify will provide a shareable `.netlify.app` URL.
+3. Set production branch to `jules-853480271151410881-330c4ef3`.
+4. Leave build command empty and set publish directory to `.`.
+5. Deploy and use the generated `.netlify.app` URL.
 
-There is no build step and no laptop/local installation is required. Future commits to the selected GitHub branch can trigger automatic redeploys.
+No laptop or local build is required. New commits to the selected branch can trigger redeploys.
 
-## How it works
+## Privacy and free-tier notes
 
-- Create a room and share its 12-character invite code with your group.
-- Guests choose a display name and language; no email or phone number is requested.
-- Room capacity is enforced by a database function, not just by the browser.
-- Row-level security limits room, member and message access to authenticated room members.
-- Messages are live-updated through Supabase Realtime.
-- Translation runs only after someone presses **Translate**. The original message is retained.
+- Supabase's publishable key is used in the browser; the secret/service-role key stays in Edge Function environment variables.
+- Database policies restrict room and message access to current room members. Admin actions additionally check the authenticated email against the server-side allowlist.
+- Disabling a member removes their room membership and bans the Auth account. Existing access tokens may remain cached until expiry, but room membership is checked by database policies.
+- This is not end-to-end encrypted messaging; the hosted database administrator can access stored messages.
+- Text sent for translation is sent to MyMemory, a third-party community service with usage limits. Avoid translating sensitive content.
+- Supabase and Netlify free tiers have limits and terms that can change.
 
-## Free-tier and privacy notes
-
-- The project was created with a quoted project cost of $0/month. Supabase and Netlify free tiers have usage limits and terms that can change; usage beyond free allowances may require a paid plan.
-- MyMemory is a free community translation service with rate limits and no availability guarantee. Text selected for translation is sent to that third-party service. Do not use it for sensitive or confidential messages.
-- Invite codes are bearer credentials. Share them only with the intended group.
-- This is a private small-group chat with database access controls, **not** end-to-end encrypted messaging. Supabase administrators can access hosted data.
-- Anonymous guest identity is tied to the browser's stored session. Clearing browser data may create a new guest identity.
-
-## Local preview
-
-Open `index.html` through any static web server. The app loads Supabase JS from a CDN and requires an internet connection.
