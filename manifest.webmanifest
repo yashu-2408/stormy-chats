@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "LinguaRoom",
-  "short_name": "LinguaRoom",
-  "description": "A private multilingual group chat.",
+  "name": "K23 Connect",
+  "short_name": "K23",
+  "description": "Kingdom 23 leaders. One Kingdom. Every Voice.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
