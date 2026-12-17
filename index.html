@@ -17,8 +17,8 @@
 <div class="field"><label for="loginPassword">PASSWORD</label><input id="loginPassword" type="password" placeholder="Your secret password" autocomplete="current-password"></div>
 <button class="btn" id="memberLogin" style="width:100%">Let's go! ✦</button>
 
-<div id="landingStatus" class="hint auth-note">Your login stays saved on this device. Only your administrator can create member accounts.</div>
-<div class="hint">📲 Add LinguaRoom to your home screen for quick access.</div>
+<div id="landingStatus" class="hint auth-note"></div>
+<div id="installHint" class="hint">📲 Add LinguaRoom to your home screen for quick access.</div>
 </div></section>
 <section id="adminGate" class="hidden"><div class="hero"><div class="eyebrow">✦ Kingdom 23 · Leadership access ✦</div><h1>Administrator<br><span class="grad">gateway.</span></h1><p>Restricted access for the LinguaRoom administrator.</p></div><div class="card gate"><h2 class="gate-title">Administrator sign in 🔐</h2><p class="gate-sub">Kingdom 23 leadership controls</p><div class="field"><label for="adminEmail">ADMIN EMAIL</label><input id="adminEmail" type="email" placeholder="Administrator email" autocomplete="username"></div><div class="field"><label for="adminPassword">ADMIN PASSWORD</label><input id="adminPassword" type="password" placeholder="Password" autocomplete="current-password"></div><div class="actions"><button class="btn secondary" id="adminLogin">Admin login</button><button class="btn ghost" id="adminSignup">Create account</button></div><div id="adminStatus" class="hint auth-note">Administrator access only.</div><button class="btn ghost small" id="backToMembers" style="width:100%;margin-top:14px">Back to member login</button></div></section>
 <section id="chatView" class="hidden"><div class="chat-layout">
@@ -62,6 +62,9 @@ $('chatLanguage').onchange=async()=>{const language=$('chatLanguage').value;prof
 $('sendForm').onsubmit=async e=>{e.preventDefault();const body=$('messageInput').value.trim();if(!body||!roomId)return;const b=$('sendForm').querySelector('button');b.disabled=true;const {error}=await db.from('messages').insert({room_id:roomId,user_id:user.id,body,language:profile.language||'en'});b.disabled=false;if(error){alert('Message could not be sent: '+error.message);return}$('messageInput').value='';await loadMessages()};
 $('logoutBtn').onclick=async()=>{if(channel)await db.removeChannel(channel);channel=null;await db.auth.signOut();user=null;roomId=null;profile=null;$('chatView').classList.add('hidden');$('landing').classList.remove('hidden')};
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').classList.remove('hidden')});
+function syncInstallHint(){const installed=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;$('installHint').classList.toggle('hidden',installed)}
+syncInstallHint();
+window.addEventListener('appinstalled',()=>{$('installHint').classList.add('hidden');$('installBtn').classList.add('hidden');deferredInstall=null});
 $('installBtn').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('installBtn').classList.add('hidden')};
 function routeAdmin(){if(user)return;const admin=location.hash==='#admin';$('landing').classList.toggle('hidden',admin);$('adminGate').classList.toggle('hidden',!admin);if(admin){$('adminStatus').textContent='Administrator access only.';$('adminEmail').focus({preventScroll:true})}}
 window.addEventListener('hashchange',routeAdmin);
