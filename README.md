@@ -1,74 +1,30 @@
-# ChatApp with Auto-Translation
+# LinguaRoom
 
-A mobile chat application (iOS & Android) featuring automatic real-time message translation across 100+ languages, offline message queueing, and zero-cost hosting setup via **Replit** for the backend and **EAS Build** for Android APK generation.
+A mobile-first private group chat for up to seven people. Members choose English, Arabic, Turkish or Simplified Chinese. Messages stay in their original language; readers press **Translate** only when they want a translation.
 
----
+## Stack
+- Static HTML/CSS/JavaScript (no build step)
+- Firebase Anonymous Authentication + Realtime Database for live group chat
+- MyMemory community translation endpoint for on-demand translation (free service, rate-limited and not guaranteed)
 
-## 🚀 Replit Backend Hosting Guide (100% Free, No Credit Card)
+## Firebase setup (free Spark plan)
+1. Create a Firebase project at https://console.firebase.google.com/.
+2. Add a Web App and copy its Firebase config.
+3. In **Authentication → Sign-in method**, enable **Anonymous**.
+4. In **Realtime Database**, create a database and choose a nearby region.
+5. Paste the database rules from `database.rules.json` into Realtime Database → Rules and publish.
+6. Open the site, paste the Web App config when prompted, and connect.
 
-### Step 1: Deploy Backend on Replit
-1. Sign up/log in at [Replit.com](https://replit.com) using your GitHub account (No credit card required).
-2. Click **Create Repl** → **Import from GitHub** → Select this repository.
-3. Replit will automatically load the `.replit` configuration.
-4. Click the **Run** button at the top. Replit will start the Node.js server and display a live HTTPS domain in the Webview panel (e.g. `https://chatapp-server.yourusername.repl.co`).
+The web config is intended to be public in browser apps. Database rules are essential; do not use open test-mode rules.
 
----
+## Deploy
+This is a static site. Import this repository into Cloudflare Pages (Free), set the build command to empty / none and the output directory to `/`. The entry point is `index.html`. No laptop or local build is required once GitHub and Cloudflare are connected.
 
-### Step 2: Connect Mobile App to Your Replit URL
+## Important limits
+- Firebase's free tier has usage quotas. A small group of seven should be modest, but free quotas are not unlimited.
+- Translation uses MyMemory's public community endpoint. It has usage limits, may be unavailable, and should not be used for sensitive conversations. No paid API key is included.
+- The invite code is a bearer secret. Share it only with the intended group. The included simple rules restrict access to authenticated Firebase users, but this first version is an MVP, not an end-to-end encrypted messenger. Do not use it for confidential information.
+- Room capacity is checked by the client in this MVP; it is suitable for a trusted small group, not adversarial/public use.
 
-Open `client/AuthContext.js` and update `API_URL` and `SOCKET_URL`:
-
-```javascript
-export const API_URL = 'https://chatapp-server.yourusername.repl.co/api';
-export const SOCKET_URL = 'https://chatapp-server.yourusername.repl.co';
-```
-
----
-
-### Step 3: Build Standalone Android APK for Mobile
-
-Generate a downloadable `.apk` file for Android devices using free Expo Application Services (EAS):
-
-1. Install EAS CLI:
-   ```bash
-   npm install -g eas-cli
-   ```
-
-2. Login to Expo (Free, no credit card required):
-   ```bash
-   eas login
-   ```
-
-3. Trigger Android APK build:
-   ```bash
-   cd client
-   eas build -p android --profile preview
-   ```
-
-4. Download your `.apk` file directly from the link provided by Expo when completed.
-
----
-
-## 🛠️ Local Development & Testing
-
-### 1. Start Backend Server
-```bash
-cd server
-npm install
-npm start
-```
-
-### 2. Start Mobile App
-```bash
-cd client
-npm install
-npm run web      # Web browser preview
-npm run android  # Android emulator / Expo Go
-npm run ios      # iOS simulator
-```
-
-### 3. Run Test Suite
-```bash
-cd server
-npm test
-```
+## Database rules
+The rules file allows authenticated users to access room records. Anonymous auth prevents unauthenticated database access; invite codes should be kept private. For a hardened production deployment, add server-enforced membership and capacity checks before inviting users.
