@@ -62,13 +62,10 @@ async function translateMessage(m){
    if(isArabic(m.body)){result=m.body}
    else{
     const googleTranslate=async sl=>{
-     const q=new URLSearchParams({client:'gtx',sl,tl:'ar',dt:'t',ie:'UTF-8',oe:'UTF-8',q:m.body});
-     const r=await fetch('https://translate.googleapis.com/translate_a/single?'+q);
-     if(!r.ok)throw Error('Google translation unavailable');
+     const r=await fetch(SUPABASE_URL+'/functions/v1/linguaroom-translate',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify({text:m.body,source:sl})});
      const d=await r.json();
-     const text=Array.isArray(d?.[0])?d[0].map(x=>Array.isArray(x)?x[0]||'':'').join(''):'';
-     if(!isArabic(text))throw Error('Provider returned no Arabic text');
-     return text;
+     if(!r.ok||!d.translation)throw Error(d.error||'Arabic translation unavailable');
+     return d.translation;
     };
     try{result=await googleTranslate(source==='ar'?'auto':source)}catch(_){
      try{result=await googleTranslate('auto')}catch(__){
