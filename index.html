@@ -16,14 +16,11 @@
 <div class="field"><label for="loginId">YOUR MEMBER ID</label><input id="loginId" maxlength="20" placeholder="e.g. LR-AB23CD" autocomplete="username"></div>
 <div class="field"><label for="loginPassword">PASSWORD</label><input id="loginPassword" type="password" placeholder="Your secret password" autocomplete="current-password"></div>
 <button class="btn" id="memberLogin" style="width:100%">Let's go! ✦</button>
-<details class="admin-access"><summary>Administrator access</summary><div class="admin-form">
-<div class="field"><label for="adminEmail">ADMIN EMAIL</label><input id="adminEmail" type="email" placeholder="Administrator email" autocomplete="username"></div>
-<div class="field"><label for="adminPassword">ADMIN PASSWORD</label><input id="adminPassword" type="password" placeholder="Password" autocomplete="current-password"></div>
-<div class="actions"><button class="btn secondary" id="adminLogin">Admin login</button><button class="btn ghost" id="adminSignup">Create account</button></div>
-</div></details>
+
 <div id="landingStatus" class="hint auth-note">Your login stays saved on this device. Only your administrator can create member accounts.</div>
 <div class="hint">📲 Add LinguaRoom to your home screen for quick access.</div>
 </div></section>
+<section id="adminGate" class="hidden"><div class="hero"><div class="eyebrow">✦ Kingdom 23 · Leadership access ✦</div><h1>Administrator<br><span class="grad">gateway.</span></h1><p>Restricted access for the LinguaRoom administrator.</p></div><div class="card gate"><h2 class="gate-title">Administrator sign in 🔐</h2><p class="gate-sub">Kingdom 23 leadership controls</p><div class="field"><label for="adminEmail">ADMIN EMAIL</label><input id="adminEmail" type="email" placeholder="Administrator email" autocomplete="username"></div><div class="field"><label for="adminPassword">ADMIN PASSWORD</label><input id="adminPassword" type="password" placeholder="Password" autocomplete="current-password"></div><div class="actions"><button class="btn secondary" id="adminLogin">Admin login</button><button class="btn ghost" id="adminSignup">Create account</button></div><div id="adminStatus" class="hint auth-note">Administrator access only.</div><button class="btn ghost small" id="backToMembers" style="width:100%;margin-top:14px">Back to member login</button></div></section>
 <section id="chatView" class="hidden"><div class="chat-layout">
 <aside class="card side"><div class="room-label">Your conversation</div><div class="room-name">The little corner</div><div class="notice">A private group for up to 7 people. Your account is remembered on this device.</div>
 <div class="members"><div class="room-label">IN THIS ROOM · <span id="memberCount">0</span>/7</div><div id="memberList" class="member-list"></div></div>
@@ -39,9 +36,9 @@ const SUPABASE_URL='https://xrykuqmfhubbgqzyymyf.supabase.co',SUPABASE_KEY='sb_p
 const {createClient}=supabase,$=id=>document.getElementById(id),LANGS={en:'English',ar:'Arabic',tr:'Turkish','zh-CN':'Chinese'};
 const db=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:localStorage}});
 let user=null,profile=null,roomId=null,channel=null,members=[],messages=[],translated=new Map(),busy=new Set(),adminMembers=[],deferredInstall=null;
-function status(s,error=false){$('landingStatus').textContent=s;$('landingStatus').className='hint auth-note '+(error?'error':'')}
+function status(s,error=false){const target=location.hash==='#admin'&&!$('adminGate').classList.contains('hidden')?'adminStatus':'landingStatus';$(target).textContent=s;$(target).className='hint auth-note '+(error?'error':'')}
 async function adminCall(action,extra={}){const {data:{session}}=await db.auth.getSession();if(!session)throw Error('Please sign in again.');const r=await fetch(SUPABASE_URL+'/functions/v1/linguaroom-admin',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action,...extra})});const d=await r.json();if(!r.ok)throw Error(d.error||'Administrator request failed.');return d}
-function showApp(){$('landing').classList.add('hidden');$('chatView').classList.remove('hidden')}
+function showApp(){$('landing').classList.add('hidden');$('adminGate').classList.add('hidden');$('chatView').classList.remove('hidden')}
 async function finishLogin(){
  const {data:{user:u},error:ue}=await db.auth.getUser();if(ue||!u)throw Error('Session expired. Please sign in again.');user=u;let p=null;
  if(user.email?.toLowerCase()==='pandanoob2436@gmail.com'){const boot=await adminCall('bootstrap');roomId=boot.room_id;adminMembers=boot.members||[];p={member_id:'ADMIN',display_name:'Admin',language:'en',is_active:true}}
@@ -66,6 +63,10 @@ $('sendForm').onsubmit=async e=>{e.preventDefault();const body=$('messageInput')
 $('logoutBtn').onclick=async()=>{if(channel)await db.removeChannel(channel);channel=null;await db.auth.signOut();user=null;roomId=null;profile=null;$('chatView').classList.add('hidden');$('landing').classList.remove('hidden')};
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').classList.remove('hidden')});
 $('installBtn').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('installBtn').classList.add('hidden')};
+function routeAdmin(){if(user)return;const admin=location.hash==='#admin';$('landing').classList.toggle('hidden',admin);$('adminGate').classList.toggle('hidden',!admin);if(admin){$('adminStatus').textContent='Administrator access only.';$('adminEmail').focus({preventScroll:true})}}
+window.addEventListener('hashchange',routeAdmin);
+$('backToMembers').onclick=()=>{location.hash='';routeAdmin()};
+routeAdmin();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 (async()=>{const {data:{session}}=await db.auth.getSession();if(session){$('landingStatus').textContent='Restoring your saved session…';try{await finishLogin()}catch(e){await db.auth.signOut();status('Please sign in again. '+e.message,true)}}})();
 </script></body></html>
