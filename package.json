@@ -1,9 +1,0 @@
-{
-  "name": "linguaroom",
-  "version": "1.0.0",
-  "private": true,
-  "description": "A private multilingual group chat for seven people",
-  "scripts": {
-    "start": "npx http-server ."
-  }
-}
